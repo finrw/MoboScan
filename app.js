@@ -222,7 +222,7 @@ function fillFrom(d) {
   $('tglOut').value = d.tglOut || ''; $('tglKembali').value = d.tglKembali || ''; renderStatuses();
 }
 function setInfo(t, kind) { const i = $('info'); i.textContent = t || ''; i.className = 'small ' + (kind === 'err' ? 'err' : kind === 'ok' ? 'ok' : 'muted'); }
-function remember(item) { store.items = [item, ...store.items.filter(r => r.serial !== item.serial)].slice(0, 2000); persist(); updateCount(); }
+function remember(item) { store.items = [item, ...store.items.filter(r => r.serial !== item.serial)].slice(0, 5000); persist(); updateCount(); }
 const norm = d => Object.assign({}, d, { status: asStatus(d.status) });
 const newId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 function totalsNow() {
@@ -663,7 +663,7 @@ function renderData() {
   const q = $('q').value.trim().toLowerCase(), f = $('fstatus').value, ul = $('list'); ul.innerHTML = '';
   const rows = store.items.filter(i => (`${i.serial} ${i.model}`.toLowerCase().includes(q)) && (f === 'SEMUA' || i.status === f));
   if (!rows.length) ul.innerHTML = '<li class="empty">Tidak ada data. Tekan “Muat ulang dari Spreadsheet”, atau scan serial lalu simpan.</li>';
-  rows.slice(0, 200).forEach(i => {
+  rows.slice(0, 500).forEach(i => {
     const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'item';
     b.innerHTML = '<span class="r1"><span class="sn mono"></span><span class="badge"></span></span><span class="md mono" style="display:block"></span><span class="ket"></span><span class="dt" style="display:block"></span>';
     b.querySelector('.sn').textContent = i.serial; const bd = b.querySelector('.badge'); bd.textContent = i.status; bd.className = 'badge ' + stClass(i.status);
@@ -690,11 +690,11 @@ async function loadList(quiet) {
   const gen = ++loadGen, q = $('q').value.trim(), f = $('fstatus').value;
   if (!quiet) msg('Memuat data...');
   try {
-    const r = await gas({ query: 'action=list&limit=200&q=' + encodeURIComponent(q) + '&status=' + encodeURIComponent(f === 'SEMUA' ? '' : f) });
+    const r = await gas({ query: 'action=list&limit=5000&q=' + encodeURIComponent(q) + '&status=' + encodeURIComponent(f === 'SEMUA' ? '' : f) });
     if (gen !== loadGen) return; // ada permintaan yang lebih baru
     if (!r.ok) throw new Error(r.error || 'Gagal memuat.');
     const incoming = r.items.map(norm), filtered = q || f !== 'SEMUA';
-    store.items = filtered ? [...incoming, ...store.items.filter(o => !incoming.some(n => n.serial === o.serial))].slice(0, 2000) : incoming;
+    store.items = filtered ? [...incoming, ...store.items.filter(o => !incoming.some(n => n.serial === o.serial))].slice(0, 5000) : incoming;
     S.shown = incoming.length; S.matched = r.matched || 0;
     store.logs = r.logs || []; store.totals = r.totals || null; persist(); renderData();
     if (!quiet) msg('Data dimuat dari Spreadsheet.', 'good');
